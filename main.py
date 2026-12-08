@@ -63,7 +63,7 @@ def main() -> None:
     )
     assert 1 <= len(line) <= 180, f"line is {len(line)} chars, gate is 1-180"
 
-    out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.environ.get("OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
     # One line, no trailing newline: the file is exactly the judged text.
     with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
