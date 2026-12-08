@@ -9,29 +9,39 @@ is hand-typed. Writes exactly one line to entry.txt.
 import os
 
 # --- Fresh anchors (CoinGecko, fetched 2026-12-08 ~22:13 UTC) ---
-LAST = 59.80        # SOL last price, USD
-LOW_24H = 58.63     # 24h low, already printed intraday
-SWING_LOW = 53.02   # Dec 5 daily low
-SWING_HIGH = 62.92  # Dec 7 daily high
-SUPPORT = 56.49     # Dec 6 daily low, last tested support
+ANCHORS = {
+    "last": 59.80,       # SOL last price, USD
+    "low_24h": 58.63,    # 24h low, already printed intraday
+    "swing_low": 53.02,  # Dec 5 daily low
+    "swing_high": 62.92, # Dec 7 daily high
+    "support": 56.49,    # Dec 6 daily low, last tested support
+}
+
+def retrace(high, low, ratio):
+    """Retracement level of a swing: high minus ratio * swing."""
+    return round(high - ratio * (high - low), 2)
+
 
 # --- Arithmetic: two stacked anchors ---
-swing = SWING_HIGH - SWING_LOW                    # 9.90
-call = round(SWING_HIGH - 0.618 * swing, 2)       # 56.80, deep retrace
-shallow = round(SWING_HIGH - 0.382 * swing, 2)    # 59.14, shallow retrace
+call = retrace(ANCHORS["swing_high"], ANCHORS["swing_low"], 0.618)    # 56.80
+shallow = retrace(ANCHORS["swing_high"], ANCHORS["swing_low"], 0.382) # 59.14
 
-# --- Runtime checks ---
-# Shallow level already broken intraday: 24h low printed below it.
-assert LOW_24H < shallow, "38.2% level must already be broken intraday"
-# Deep retrace and Dec 6 support converge on one shelf (within $0.50).
-assert abs(call - SUPPORT) <= 0.50, "anchors must converge"
-# The call sits below the live price: SOL fades down to it.
-assert call < LAST, "call must be below the live price"
+def validate(call, shallow):
+    """Runtime checks for the call."""
+    # Shallow level already broken intraday: 24h low printed below it.
+    assert ANCHORS["low_24h"] < shallow, "38.2% level must already be broken intraday"
+    # Deep retrace and Dec 6 support converge on one shelf (within $0.50).
+    assert abs(call - ANCHORS["support"]) <= 0.50, "anchors must converge"
+    # The call sits below the live price: SOL fades down to it.
+    assert call < ANCHORS["last"], "call must be below the live price"
+
+
+validate(call, shallow)
 
 line = (
     f"SOL fades to ${call:.2f} in 24h: 61.8% retrace of the "
-    f"${SWING_LOW:.2f}-${SWING_HIGH:.2f} bounce, on Dec 6 support "
-    f"${SUPPORT:.2f}; the ${shallow:.2f} 38.2% level broke intraday, "
+    f"${ANCHORS['swing_low']:.2f}-${ANCHORS['swing_high']:.2f} bounce, on Dec 6 support "
+    f"${ANCHORS['support']:.2f}; the ${shallow:.2f} 38.2% level broke intraday, "
     f"so bids stack here."
 )
 # 70-90% of the 180-char gate.
